@@ -1,0 +1,10 @@
+{
+  "seed": 917,
+  "mode": "adaptive",
+  "half_life": 100,
+  "hidden": 128,
+  "rollout": 32,
+  "device": "cpu",
+  "threads": 1,
+  "checkpoint_interval": 10000
+}

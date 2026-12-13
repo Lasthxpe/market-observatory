@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 337">
+<defs><pattern id="dots" patternUnits="userSpaceOnUse" width="12" height="12" x="0" y="1"><circle cx="6" cy="0" r="1.1" fill="#c6c8b8"/></pattern></defs>
+<rect width="470" height="337" fill="url(#dots)"/>
+<circle cx="236" cy="168" r="163" fill="#f1ebd8" opacity=".56"/>
+<g fill="none" stroke="#adb7a4" stroke-dasharray="4 5"><path d="M30 8V329M438 8V329M8 169H462"/><circle cx="236" cy="168" r="163"/></g>
+<path d="M30 169 C56 83 142 62 160 81 234 146 281 47 324 73 383 19 438 29" fill="none" stroke="#b5431c" stroke-width="2.6"/><circle cx="438" cy="29" r="4" fill="#b5431c"/>
+<path d="M30 169 C78 108 121 78 172 85 211 92 244 44 289 78 353 122 398 51 438 62" fill="none" stroke="#526e5a" stroke-width="1.9"/><circle cx="438" cy="62" r="4" fill="#526e5a"/>
+<path d="M30 169 C70 72 91 202 161 128 225 57 267 186 313 108 357 69 397 132 438 101" fill="none" stroke="#184b3c" stroke-width="1.9"/><circle cx="438" cy="101" r="4" fill="#184b3c"/>
+<path d="M30 169 C91 110 103 147 168 139 222 131 255 57 311 120 381 197 395 77 438 127" fill="none" stroke="#718173" stroke-width="2.6"/><circle cx="438" cy="127" r="4" fill="#718173"/>
+<path d="M30 169 C98 101 126 190 165 159 243 94 286 190 326 164 387 114 412 211 438 155" fill="none" stroke="#184b3c" stroke-width="1.9"/><circle cx="438" cy="155" r="4" fill="#184b3c"/>
+<path d="M30 169 C104 198 99 107 172 184 215 221 228 100 287 152 348 196 384 135 438 188" fill="none" stroke="#b5431c" stroke-width="1.9"/><circle cx="438" cy="188" r="4" fill="#b5431c"/>
+<path d="M30 169 C61 218 117 125 161 202 208 283 239 191 302 215 356 236 359 160 438 215" fill="none" stroke="#526e5a" stroke-width="2.6"/><circle cx="438" cy="215" r="4" fill="#526e5a"/>
+<path d="M30 169 C85 214 131 155 170 232 226 279 266 165 316 204 353 218 389 292 438 245" fill="none" stroke="#184b3c" stroke-width="1.9"/><circle cx="438" cy="245" r="4" fill="#184b3c"/>
+<path d="M30 169 C83 241 124 181 151 218 185 264 235 297 277 245 338 171 393 282 438 278" fill="none" stroke="#508374" stroke-width="1.9"/><circle cx="438" cy="278" r="4" fill="#508374"/>
+<path d="M30 169 C47 276 106 241 165 269 222 296 241 222 296 266 364 342 369 278 438 310" fill="none" stroke="#b5431c" stroke-width="2.6"/><circle cx="438" cy="310" r="4" fill="#b5431c"/>
+<circle cx="30" cy="169" r="8" stroke="#faf9f3" stroke-width="3" fill="#133b31"/>
+</svg>

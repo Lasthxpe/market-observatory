@@ -1,0 +1,5 @@
+I’m Lasthxpe, an independent developer exploring AI and markets. I have no formal qualifications or professional certifications as a scientist, mathematician, economist, or AI researcher. I’m learning as I go.
+
+I chose the questions and helped design the experiments. ChatGPT helped me refine the design, analyze simulation data and interpret the results. I relied on Codex to implement the simulator, run tests and prepare the public documentation and website. I also use AI to help write up the work.
+
+These are my exploratory findings from a simulated market. They have not been independently peer-reviewed. I’m responsible for what I publish, including any mistakes. I welcome criticism, corrections and attempts to reproduce the results.

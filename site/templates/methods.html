@@ -1,0 +1,25 @@
+<p class="kicker">Inside the simulation</p>
+<h1>How the <em>market</em> works</h1>
+<p class="lead">Ten agents start with equal cash, the same policy weights and no inventory. Each sees only part of a market that they change together.</p>
+<div class="prose">
+<h2>One tick, two decisions</h2>
+<p>Each agent receives its own balances, reservations, orders and notices. Its recurrent model uses a compact summary and, when available, selected memories from 1, 8, 64 and 512 ticks ago. The archive can hold much more than the model reads.</p>
+<p>First it samples a focus using its own random stream. It can inspect the anonymous book, watch the auction, look up a past page or wait. A historical lookup uses that turn and can show up to 20 previous ticks. The second decision uses the selected view to sample a legal action and any required price or order choice.</p>
+<p>Agents decide against the same pre-execution market. The exchange processes them in a shuffled order. Another action can make an order stale before it arrives.</p>
+<h2>Which price trades?</h2>
+<p>Try the two cases below. All amounts are hypothetical dollars for one unit. Each case starts from the same book.</p>
+<figure class="book">
+<div class="sides"><div>Resting bid<strong>$$8</strong></div><div>Resting ask<strong>$$10</strong></div></div>
+<details><summary>A buyer offers up to $$12</summary><p>The bid crosses the $$10 ask. The buyer pays <strong>$$10</strong>. The extra $$2 stays available.</p></details>
+<details><summary>A seller asks at least $$7</summary><p>The ask crosses the $$8 bid. The seller receives <strong>$$8</strong>. The resting bid sets the price.</p></details>
+<figcaption>Both examples follow the resting-price rule in the <a href="$repo/blob/main/observatory/market.py">exchange implementation</a>.</figcaption>
+</figure>
+<p>Orders that stay on the book reserve their full bid amount or one unit. The default limit is 32 resting orders per agent. The exchange rejects a cross with the agent’s own best order.</p>
+<h2>Supply and redistribution</h2>
+<p>There are 1,000 potential units. During the first 10,000 local ticks, 500 arrive in private drops and 500 are offered at auction. Unsold lots can return later. The highest standing bidder at the close pays for one unit. The proceeds go back to active participants, including the winner. The system assigns leftover cents at random.</p>
+<p>Each slot starts with $$1,000 of the fixed $$10,000. Its reward is its share of cash after settlement, including reserved cash. Inventory earns no direct reward. In the demo, a reward 100 ticks ahead has half the weight of a current one. Each learner has its own recurrent state and optimizer.</p>
+<h2>Reading behavior carefully</h2>
+<p>The researcher sees ownership, counterparties, private decisions and execution order together. Participants cannot identify a counterparty from an anonymous match. A rebate can still reveal that an auction settled. Even a striking transfer does not show deliberate targeting.</p>
+<p>Limited attention, order capacity and redistribution can produce persistent differences in activity. Cash flow measures payments received less payments made. Realized profit also needs a cost basis. Marking inventory at the last trade assumes a price that available bids may not support for the full quantity.</p>
+<p><a href="$repo/blob/main/docs/market.md">Exchange rules ↗</a> · <a href="$repo/blob/main/docs/learner.md">Policy details ↗</a></p>
+</div>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market Observatory</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <h1><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Market Observatory</h1>
+      <button id="run" title="Run configuration and lineage"><span id="name">Connecting…</span> ⌄</button>
+      <span id="condition"></span>
+      <button id="raw">Tick record ↗</button>
+    </div>
+  </header>
+  <nav aria-label="Recorded playback">
+    <div class="wrap toolbar">
+      <strong>Replay</strong>
+      <div class="controls">
+        <button id="back" aria-label="Previous tick" title="Previous tick (←)">‹</button>
+        <button id="play" aria-label="Play" title="Play or pause (Space)"></button>
+        <button id="next" aria-label="Next tick" title="Next tick (→)">›</button>
+      </div>
+      <label for="tick">Tick</label>
+      <input id="tick" aria-label="Seek to tick" type="number" min="1" value="1">
+      <span id="total"></span>
+      <input id="seek" type="range" aria-label="Replay position" min="1" max="1" value="1">
+      <select id="speed" aria-label="Replay speed">
+        <option value="1">1 tick/s</option>
+        <option value="4" selected>4 ticks/s</option>
+        <option value="12">12 ticks/s</option>
+      </select>
+      <button id="latest" title="Seek to latest committed tick">Latest ↦</button>
+    </div>
+  </nav>
+  <p class="wrap" role="status" id="notice">Reading committed ticks…</p>
+  <main class="wrap" hidden>
+    <section class="totals" aria-label="Market overview">
+      <article>
+        <h2>Owned cash</h2>
+        <strong id="cash"></strong>
+        <span id="cashCheck"></span>
+      </article>
+      <article>
+        <h2>Issued units</h2>
+        <strong id="supply"></strong>
+        <span id="stockCheck"></span>
+      </article>
+      <article>
+        <h2>Active agents</h2>
+        <strong id="active"></strong>
+        <span id="statuses"></span>
+      </article>
+      <article>
+        <h2>Last trade</h2>
+        <strong id="last"></strong>
+        <span id="spread"></span>
+      </article>
+      <article>
+        <h2>Primary auction</h2>
+        <strong id="auction"></strong>
+        <span id="closes"></span>
+      </article>
+    </section>
+
+    <div class="grid">
+      <section class="chart">
+        <div class="heading">
+          <select id="metric" aria-label="Chart series">
+            <option value="cash">Cash share</option>
+            <option value="units">Inventory</option>
+            <option value="last">Last trade price</option>
+          </select>
+          <span id="period"></span>
+        </div>
+        <div id="plot">
+          <canvas aria-label="Historical chart. Click the plot to seek."></canvas>
+          <output id="tip" hidden></output>
+        </div>
+        <div id="legend"></div>
+      </section>
+
+      <section class="venues">
+        <div class="tabs" id="venue">
+          <button aria-pressed="true">Order book</button>
+          <button aria-pressed="false">Trades</button>
+          <button aria-pressed="false">Auctions</button>
+        </div>
+        <div id="marketInfo"></div>
+        <div id="venueData" class="scroll"></div>
+      </section>
+
+      <section class="ledger">
+        <div class="heading">
+          <h2>Agent ledger</h2>
+          <span id="updated"></span>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr>
+              <th>Agent</th><th>Cash</th><th>Reserved</th>
+              <th title="Owned inventory, including reserved units">Units</th>
+              <th class="left">Attention</th><th class="left">Action</th>
+              <th title="Pre-attention critic prediction">Value</th>
+              <th title="Latest update loss in chart window">Loss</th>
+            </tr></thead>
+            <tbody id="agents"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="inspect">
+        <div class="heading">
+          <h2 id="selected"></h2>
+          <button id="expand" title="Open full inspection">Expand ↗</button>
+        </div>
+        <div class="tabs" id="inspect">
+          <button aria-pressed="true">Decision</button>
+          <button aria-pressed="false">Input</button>
+          <button aria-pressed="false">Policy</button>
+          <button aria-pressed="false">Learning</button>
+        </div>
+        <pre id="detail" class="scroll"></pre>
+      </section>
+    </div>
+  </main>
+  <dialog>
+    <div class="heading"><h2 id="title"></h2><form method="dialog"><button>Close ×</button></form></div>
+    <pre id="full"></pre>
+  </dialog>
+</body>
+</html>
