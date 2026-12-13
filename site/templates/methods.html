@@ -1,10 +1,10 @@
 <p class="kicker">Inside the simulation</p>
 <h1>How the <em>market</em> works</h1>
-<p class="lead">Ten agents start with equal cash, the same policy weights and no inventory. Each sees only part of a market that they change together.</p>
+<p class="lead">Ten agents start with equal cash. Each sees only part of a market that they change together. The experiment determines when inventory arrives and whether the learners bring prior experience.</p>
 <div class="prose">
 <h2>One tick, two decisions</h2>
 <p>Each agent receives its own balances, reservations, orders and notices. Its recurrent model uses a compact summary and, when available, selected memories from 1, 8, 64 and 512 ticks ago. The archive can hold much more than the model reads.</p>
-<p>First it samples a focus using its own random stream. It can inspect the anonymous book, watch the auction, look up a past page or wait. A historical lookup uses that turn and can show up to 20 previous ticks. The second decision uses the selected view to sample a legal action and any required price or order choice.</p>
+<p>First it samples a focus using its own random stream. It can inspect the anonymous book, watch an auction if enabled, look up a past page or wait. A historical lookup uses that turn and can show up to 20 previous ticks. The second decision uses the selected view to sample a legal action and any required price or order choice.</p>
 <p>Agents decide against the same pre-execution market. The exchange processes them in a shuffled order. Another action can make an order stale before it arrives.</p>
 <h2>Which price trades?</h2>
 <p>Try the two cases below. All amounts are hypothetical dollars for one unit. Each case starts from the same book.</p>
@@ -16,10 +16,12 @@
 </figure>
 <p>Orders that stay on the book reserve their full bid amount or one unit. The default limit is 32 resting orders per agent. The exchange rejects a cross with the agent’s own best order.</p>
 <h2>Supply and redistribution</h2>
-<p>There are 1,000 potential units. During the first 10,000 local ticks, 500 arrive in private drops and 500 are offered at auction. Unsold lots can return later. The highest standing bidder at the close pays for one unit. The proceeds go back to active participants, including the winner. The system assigns leftover cents at random.</p>
+<p>The default market has 1,000 potential units. During the first 10,000 local ticks, 500 arrive in private drops and 500 are offered at auction. Unsold lots can return later. The highest standing bidder at the close pays for one unit. The proceeds go back to active participants, including the winner. The system assigns leftover cents at random.</p>
+<p>In <a href="$root/experiments/exp-003/">EXP-003</a>, each agent receives 100 free units. In A they arrive one at a time over the first 10,000 ticks. In B all 100 are available before the first decision. Both markets have auctions and rebates disabled. Only trades transfer cash.</p>
 <p>Each slot starts with $$1,000 of the fixed $$10,000. Its reward is its share of cash after settlement, including reserved cash. Inventory earns no direct reward. In the demo, a reward 100 ticks ahead has half the weight of a current one. Each learner has its own recurrent state and optimizer.</p>
 <h2>Reading behavior carefully</h2>
 <p>The researcher sees ownership, counterparties, private decisions and execution order together. Participants cannot identify a counterparty from an anonymous match. A rebate can still reveal that an auction settled. Even a striking transfer does not show deliberate targeting.</p>
 <p>Limited attention, order capacity and redistribution can produce persistent differences in activity. Cash flow measures payments received less payments made. Realized profit also needs a cost basis. Marking inventory at the last trade assumes a price that available bids may not support for the full quantity.</p>
+<p>EXP-003 assigns each sale to the oldest unit held by the seller. When that unit came from a purchase, the realized resale margin is the sale price less the purchase price. Receipts from selling free units are counted separately. The cost of units still held carries into the next observation window.</p>
 <p><a href="$repo/blob/main/docs/market.md">Exchange rules ↗</a> · <a href="$repo/blob/main/docs/learner.md">Policy details ↗</a></p>
 </div>

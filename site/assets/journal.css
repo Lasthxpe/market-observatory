@@ -65,7 +65,7 @@ aside nav{border-left:2px solid var(--line);padding-left:19px;font-size:14px}
 aside a{display:block;padding:5px 0}
 aside .kicker{display:block}
 .prose{max-width:755px;font-size:18px;min-width:0}
-.prose h2{font-size:36px;margin:1.45em 0 .5em;scroll-margin-top:20px}
+.prose h2{font-size:36px;line-height:1.2;margin:1.45em 0 .5em;scroll-margin-top:20px}
 .prose h3{margin:1.3em 0 .55em}
 .columns .prose>:first-child{margin-top:0}
 .prose p,.prose ul,.prose ol{margin:0 0 1em}
@@ -90,6 +90,13 @@ pre code{font-size:inherit}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px;line-height:1.4}
 th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:normal;min-width:6em}
 th{background:var(--tint)}
+.number{text-align:right}
+.center{text-align:center}
+td.number{white-space:nowrap}
+.scroll:focus-visible{outline-offset:2px}
+.prose code{overflow-wrap:anywhere}
+.scroll th:first-child{position:sticky;left:0;box-shadow:1px 0 var(--line)}
+.scroll th{hyphens:auto}
 footer{flex-wrap:wrap;gap:14px;justify-content:space-between;color:var(--muted);font-size:15px;padding:26px 0;border-top:1px solid var(--line)}
 footer strong{font:600 19px var(--serif);color:var(--ink);margin-right:10px}
 footer p{margin:0;width:100%;font-size:14px}
@@ -109,6 +116,9 @@ footer p{margin:0;width:100%;font-size:14px}
  .line{align-items:baseline;flex-wrap:wrap}
  main{padding:36px 0 56px}.mast{padding:17px 0}
  .prose{font-size:17px}.prose h2{font-size:31px}
+ .scroll table{font-size:15px}
+ .scroll th:first-child{width:36vw;max-width:36vw;overflow-wrap:anywhere}
+ .scroll th,.scroll td{padding:10px 7px}
 }
 @media(max-width:540px){
  .brand{font-size:21px;gap:7px}.brand img{width:30px;height:30px}

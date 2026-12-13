@@ -1,5 +1,7 @@
 # Learner and policy record
 
+The auction and rebate rules below describe the default market. [EXP-003](inventory.md) uses free inventory with both auction choices disabled. Secondary trading and the reward rule are unchanged.
+
 ## Information at each decision
 
 Each slot has its own gated recurrent unit (GRU), two categorical policy outputs, a value prediction, an Adam optimizer and a Python random stream seeded by `policy/1/{seed}/{slot}`. A CPU generator initialized with the run seed creates one policy. Deep copies initialize the ten participants. The implementation stacks weights for batched matrix products in one process. Each row multiplies only its own matrices. There is no cross-slot attention, batch normalization, pooled baseline, shared optimizer or shared gradient clipping.

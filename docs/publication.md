@@ -13,7 +13,7 @@ python site/preview.py
 
 Open [the local journal](http://127.0.0.1:8042/market-observatory/). The server binds only to loopback and serves the reviewed files from memory. Ctrl+C stops it. Use `--port 8043` if necessary. After an edit, stop the preview, review the changed inputs, rebuild and restart. Opening the HTML directly as a file will miss project-prefixed assets.
 
-The build writes `_site/`. It checks a fixed set of inputs, generates the index and detail pages from the same Markdown, and verifies the file list and bytes. Any unknown output stops the build. Inspect unexpected files privately before rebuilding in a clean checkout. No private directory belongs inside `site/`, `research/` or `_site/`.
+The build writes `_site/`. It checks a fixed set of inputs, generates the index and detail pages from the same Markdown, and verifies the file list and bytes. Any unknown output stops the build. Inspect unexpected files privately before rebuilding in a clean checkout. Run analysis and tests with Python’s `-B` flag to keep bytecode caches out of the reviewed inputs. The four optional analysis modules in the research directory are never read by the journal builder. No private directory belongs inside `site/`, `research/` or `_site/`.
 
 ## Review gates
 
@@ -31,9 +31,9 @@ python site/build.py --check
 
 The verifier uses temporary synthetic inputs. A platform may skip real symbolic-link creation if the OS prohibits it. Review skipped tests. The [CPU workflow](../.github/workflows/cpu.yml) has read-only repository access and no deployment job. It tests market and policy fixtures in memory. Standard Windows runners list [14 GB of storage](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), below the simulator’s 20 GB free-space guard. Use the [local quick start](../README.md#try-a-257-tick-cpu-market) and full test suite on a machine with adequate headroom.
 
-## Manual activation after approval
+## Deploy a reviewed revision
 
-The planned URL is `https://lasthxpe.github.io/market-observatory/`. Treat it as pending until the reported deployment works. The [manual workflow](../.github/workflows/pages.yml) follows [GitHub’s custom Pages guidance](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). The deployment needs an approved public repository revision and the author’s permission.
+The [journal](https://lasthxpe.github.io/market-observatory/) uses the repository’s project subpath. Check the deployed revision and links after each release. The [manual workflow](../.github/workflows/pages.yml) follows [GitHub’s custom Pages guidance](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). The deployment needs an approved public repository revision and the author’s permission.
 
 1. Confirm the repository is [Lasthxpe/market-observatory](https://github.com/Lasthxpe/market-observatory) and its default branch is still `main`. Reconcile upstream changes with the approved files. Preserve existing history. Review licensing, attribution, source inventory, numerical claims and both workflows before making the source public.
 2. Once the reviewed files are present on `main`, open **Settings → Pages → Build and deployment** and choose **GitHub Actions** as the source. Review the `github-pages` environment and allow deployments from the default branch. Keep the project subpath and use no custom domain. See [GitHub’s source settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).

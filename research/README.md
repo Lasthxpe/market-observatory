@@ -2,6 +2,7 @@
 
 These are curated accounts of simulations. The public reports contain the observations and their limits. The underlying histories and trained states remain private.
 
+- [EXP-003 · How leadership changed in two markets](EXP-003.md) · [Journal page](https://lasthxpe.github.io/market-observatory/experiments/exp-003/) · [Reproduction guide](../docs/inventory.md)
 - [EXP-001 · Do initially identical agents develop different behaviors?](EXP-001.md)
 - [EXP-002 · What carries over when the market restarts?](EXP-002.md)
 

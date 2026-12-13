@@ -1,5 +1,7 @@
 # Inspecting and comparing runs
 
+The auction and rebate rules below describe the default market. [EXP-003](inventory.md) uses free inventory with both auction choices disabled. Secondary trading and the reward rule are unchanged.
+
 First [generate the 257-tick demo](../README.md#try-a-257-tick-cpu-market) in a fresh data root. If you have already created it, reuse that run. From the repository with the virtual environment active, inspect a single decision and a summary before opening the viewer.
 
 ```sh

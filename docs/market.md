@@ -1,5 +1,7 @@
 # Exchange protocol and record dictionary
 
+The auction and rebate rules below describe the default market. [EXP-003](inventory.md) uses free inventory with both auction choices disabled. Secondary trading and the reward rule are unchanged.
+
 All quantities are whole units and all ledger prices and balances are integer cents. Slots 0 through 9 start with 100,000 cents each. The sole item has no redemption value. There is no external reference price. The secondary last trade price starts absent and stays at the latest execution price between trades. See [the exchange implementation](../observatory/market.py) and [the observation boundary](../observatory/observations.py).
 
 ## What happens in one tick

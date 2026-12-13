@@ -12,12 +12,15 @@ ROOT = Path(__file__).absolute().parents[1]
 PREFIX = "/market-observatory"
 HOST = "https://lasthxpe.github.io"
 REPO = "https://github.com/Lasthxpe/market-observatory"
-REPORTS = ("EXP-001", "EXP-002")
+REPORTS = ("EXP-003", "EXP-002", "EXP-001")
 SECTIONS = {"home": "Home", "experiments": "Experiments", "methods": "Methods",
             "about": "About", "corrections": "Corrections"}
 ASSETS = ("journal.css", "mark.svg", "paths.svg")
 TEMPLATES = (*SECTIONS, "base", "report", "card")
 LOCK = "site/reviewed.json"
+# These optional analysis modules are outside the journal input set. A site-only
+# checkout may omit them. No directory, cache or other draft is admitted.
+ANALYSIS = {"__init__.py", "inventory_metrics.py", "inventory_analysis.py", "exp003_metrics.py"}
 INPUTS = {
     "README.md", "site/disclosure.txt", "research/README.md", "research/TEMPLATE.md",
     "site/build.py", "site/preview.py", "site/verify.py",
@@ -68,7 +71,9 @@ def inventory(folder, allowed):
 def read_inputs(root):
     for folder in ("site", "research"):
         allowed = {p.split("/", 1)[1] for p in INPUTS | {LOCK} if p.startswith(folder + "/")}
-        require(inventory(root / folder, allowed) == allowed, f"Incomplete {folder} source set")
+        optional = ANALYSIS if folder == "research" else set()
+        require(inventory(root / folder, allowed | optional) >= allowed,
+                f"Incomplete {folder} source set")
     regular(root / "README.md")
     sources = {}
     for path in sorted(INPUTS):
@@ -87,22 +92,47 @@ def fingerprint(sources):
 
 
 def inline(line):
-    # Experiment Markdown is deliberately small. No HTML or live external embeds.
-    safe = escape(line)
-    safe = re.sub(r"\x60([^\x60]+)\x60", r"<code>\1</code>", safe)
-    return re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", safe)
+    """One pass over text, without reinterpreting code, generated tags or attributes."""
+    pattern = r"\x60([^\x60]+)\x60|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]*)\)"
+    out, start = [], 0
+    for match in re.finditer(pattern, line):
+        out.append(escape(line[start:match.start()].replace(r"\$", "$")))
+        code, bold, label, url = match.groups()
+        if code:
+            out.append(f"<code>{escape(code)}</code>")
+        elif bold:
+            out.append("<strong>" + escape(bold.replace(r"\$", "$")) + "</strong>")
+        else:
+            require(url.startswith((REPO + "/", HOST + PREFIX + "/")) and
+                    re.fullmatch(r"[-a-zA-Z0-9_./:#]+", url) and
+                    not {".", ".."} & set(url.split("/")), "Unexpected journal link")
+            path = url.removeprefix(HOST)
+            out.append(f'<a href="{escape(path)}">{escape(label)}</a>')
+        start = match.end()
+    out.append(escape(line[start:].replace(r"\$", "$")))
+    return "".join(out)
 
 
 def table(lines):
     cells = [[c.strip() for c in row.strip("|").split("|")] for row in lines]
     require(len(cells) >= 3 and all(len(row) == len(cells[0]) for row in cells), "Bad table")
-    require(all(re.fullmatch("-{3,}", c) for c in cells[1]), "Bad table rule")
-    header = "".join(f'<th scope="col">{inline(v)}</th>' for v in cells[0])
+    require(all(re.fullmatch(":?-{3,}:?", c) for c in cells[1]), "Bad table rule")
+
+    def cell(v, col, scope=""):
+        rule = cells[1][col]
+        align = ""
+        if rule.endswith(":"):
+            align = ' class="center"' if rule.startswith(":") else ' class="number"'
+        if scope:
+            return f'<th scope="{scope}"{align}>{inline(v)}</th>'
+        return f"<td{align}>{inline(v)}</td>"
+
+    header = "".join(cell(v, i, "col") for i, v in enumerate(cells[0]))
     rows = []
     for row in cells[2:]:
-        body = "".join(f"<td>{inline(v)}</td>" for v in row[1:])
-        rows.append(f'<tr><th scope="row">{inline(row[0])}</th>{body}</tr>')
-    return ('<div class="scroll" tabindex="0" role="region" aria-label="Measurement table">'
+        body = "".join(cell(v, i) for i, v in enumerate(row[1:], 1))
+        rows.append(f'<tr>{cell(row[0], 0, "row")}{body}</tr>')
+    return (f'<div class="scroll" tabindex="0" role="region" aria-label="{escape(cells[0][0])}">'
             f'<table><thead><tr>{header}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
 
 
@@ -113,7 +143,8 @@ def article(body):
         if block.startswith("## "):
             label = block[3:].strip()
             anchor = re.sub("[^a-z0-9]+", "-", label.lower()).strip("-")
-            require(len(lines) == 1 and anchor not in links, "Invalid heading")
+            require(len(lines) == 1 and anchor and anchor not in links and anchor != "main",
+                    "Invalid heading")
             links.append(anchor)
             sections.append((anchor, escape(label), f'<h2 id="{anchor}">{escape(label)}</h2>'))
         elif block.startswith("### "):
@@ -146,6 +177,8 @@ def report(text, key, disclosure):
     if fields["Date"] != "Unknown":
         require(date.fromisoformat(fields["Date"]) <= revised, "Report date")
     toc, content = article(body)
+    if key == "EXP-003":
+        require(fields["Status"] == "Completed · exploratory", "EXP-003 status")
     return dict(id=key, title=escape(fields["Question"]), status=escape(fields["Status"]),
                 date=fields["Date"], revision=fields["Last revision"], evidence=escape(fields["Evidence"]),
                 link=f"{PREFIX}/experiments/{key.lower()}/", toc=toc, article=content)
@@ -165,8 +198,9 @@ def render(root=ROOT):
     records = [report(files[f"research/{key}.md"], key, disclosure) for key in REPORTS]
 
     def fill(name, **data):
+        data.setdefault("disclosure", note)
         template = Template(files[f"site/templates/{name}.html"])
-        return template.substitute(root=PREFIX, repo=REPO, disclosure=note, **data).replace(
+        return template.substitute(root=PREFIX, repo=REPO, **data).replace(
             '<time datetime="Unknown">Unknown</time>', '<span>Unknown date</span>')
 
     cards = "".join(fill("card", **row) for row in records)
@@ -195,7 +229,8 @@ def render(root=ROOT):
                    "about": "Authorship, methods and limitations"}.get(section, title)
         add(url(section), section, heading, fill(section, cards=cards))
     for row in records:
-        add(row["link"], "experiments", row["id"] + " · " + row["title"], fill("report", **row))
+        add(row["link"], "experiments", row["id"] + " · " + row["title"],
+            fill("report", **row))
     return {name: raw.encode("utf-8") for name, raw in sorted(pages.items())}
 
 

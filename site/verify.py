@@ -29,6 +29,46 @@ class Publication(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertEqual(len(a), len(build.ASSETS) + len(build.SECTIONS) + len(build.REPORTS))
 
+    def test_experiment_journal(self):
+        pages = build.render(self.root)
+        path = "experiments/exp-003/"
+        link = f'href="{build.PREFIX}/{path}"'
+        for page in ("index.html", "experiments/index.html"):
+            self.assertIn(link, pages[page].decode())
+        body = pages[path + "index.html"].decode()
+        self.assertIn('<html lang="en">', body)
+        self.assertIn('I’m Lasthxpe', body)
+        self.assertIn('<h1>How leadership changed in two markets</h1>', body)
+        self.assertIn('href="#how-the-stopping-time-changes-the-result"', body)
+        self.assertIn('id="how-the-stopping-time-changes-the-result"', body)
+        self.assertIn('Stopping tick', body)
+        self.assertIn('A05 · 67.128%', body)
+        self.assertIn('A06 · 55.436%', body)
+        self.assertIn('EXP-004 is planned.', body)
+        self.assertIn('$34.445', body)
+        self.assertNotIn(r'\$', body)
+        self.assertNotIn('<script', body)
+
+    def test_optional_analysis_never_becomes_input(self):
+        before = build.render(self.root)
+        for filename in build.ANALYSIS:
+            (self.root / "research" / filename).write_bytes(b"not a site input")
+        self.assertEqual(build.render(self.root), before)
+        (self.root / "research/unknown.py").touch()
+        with self.assertRaisesRegex(ValueError, "Unapproved file"):
+            build.render(self.root)
+
+    def test_article_formatting(self):
+        toc, page = build.article("## Findings\n\n| Tick | Price |\n|---|---:|\n| 1 | **−$1,234.56** |")
+        self.assertIn('href="#findings"', toc)
+        self.assertIn('<td class="number"><strong>−$1,234.56</strong></td>', page)
+        self.assertEqual(build.inline(r"\$1"), "$1")
+        self.assertEqual(build.inline(f"[Index]({build.HOST}{build.PREFIX}/experiments/)"),
+                         f'<a href="{build.PREFIX}/experiments/">Index</a>')
+        for target in ("https://example.org/", build.REPO + ".example/", build.REPO + "/../escape"):
+            with self.assertRaisesRegex(ValueError, "Unexpected journal link"):
+                build.inline(f"[text]({target})")
+
     def test_disclosure_even_after_updating_hashes(self):
         file = self.root / "research/EXP-001.md"
         file.write_text(file.read_text(encoding="utf-8").replace("Lasthxpe", "someone", 1), encoding="utf-8")

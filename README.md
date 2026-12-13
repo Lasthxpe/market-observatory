@@ -12,11 +12,12 @@ Market Observatory is experimental software. It runs locally and records each de
 
 ## Research Journal
 
+- [EXP-003 · How leadership changed in two markets](research/EXP-003.md) · [Read the report](https://lasthxpe.github.io/market-observatory/experiments/exp-003/) · [Reproduce the inventory comparison](docs/inventory.md)
 - [EXP-001 · Do initially identical agents develop different behaviors?](research/EXP-001.md)
 - [EXP-002 · What carries over when the market restarts?](research/EXP-002.md)
 - [Research sources and revision guide](research/README.md) · [Site build and preview](docs/publication.md)
 
-The planned GitHub Pages address is `https://lasthxpe.github.io/market-observatory/` (deployment pending).
+[Read the journal](https://lasthxpe.github.io/market-observatory/) · [Experiments](https://lasthxpe.github.io/market-observatory/experiments/) · [Methods and limitations](https://lasthxpe.github.io/market-observatory/methods/)
 
 Differences in decisions show **behavioral divergence**. A **persistent role** would require repeated differences under comparable opportunities. **Economic skill** would need an explicit performance measure, relevant controls and evidence from independent markets. One population trading with itself cannot settle those questions.
 
@@ -65,7 +66,9 @@ python -m observatory dashboard demo
 
 ## How the market works
 
-Each agent starts with 1,000 dollars and zero units. The market conserves 10,000 dollars in integer cents. Up to 1,000 units can enter. Over the first 10,000 local ticks, 500 units arrive as private random drops and 500 go to auction. Unsold lots return later. Each winning payment is split among active agents, including the winner, with leftover cents assigned at random.
+In the default market each agent starts with 1,000 dollars and zero units. The market conserves 10,000 dollars in integer cents. Up to 1,000 units can enter. Over the first 10,000 local ticks, 500 units arrive as private random drops and 500 go to auction. Unsold lots return later. Each winning payment is split among active agents, including the winner, with leftover cents assigned at random.
+
+EXP-003 instead gives each slot 100 units for free, either over time or before the first decision. Both variants disable auctions, rebates and auction observations. The [protocol](docs/inventory.md) describes the paired design and the stopping-time comparison.
 
 Each active agent makes one attention choice per tick. It can watch a live auction or the anonymous order book, request a historical page, or wait. A history request costs the whole turn, with no cash fee. Agents choose before execution. A shuffled sequence determines which orders reach the market first. A bid crossing a resting ask pays the ask price, and an ask crossing a resting bid receives the bid price. Each slot can have up to 32 resting orders by default.
 
@@ -113,7 +116,7 @@ Record the resolved configuration, seeds, source version, package versions, thre
 Choose a tick budget for each session. During simulation, Ctrl+C requests a checkpoint after a complete tick. Check the actual endpoint before resuming. **Only load trusted checkpoints.** They contain serialized Python objects. Keep local databases, exports and generated reports private. They are excluded from the repository.
 
 ```sh
-python -m unittest discover -v
+python -B -m unittest discover -v
 ```
 
 | Location | Guide |
