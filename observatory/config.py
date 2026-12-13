@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 
 DEFAULTS = dict(
-    seed=917, duration_min=5, duration_max=15, gap_min=5, gap_max=20,
+    seed=917, supply="legacy", duration_min=5, duration_max=15, gap_min=5, gap_max=20,
     order_cap=32, ask_cap=10_000_000, free_visibility=False,
     half_life=100, device="cpu", threads=1, hidden=128, rollout=32,
     mode="adaptive", lr=0.0003, temperature=1.0, debug_start=0, debug_end=0,
@@ -13,6 +13,7 @@ DEFAULTS = dict(
     budget_gb=5.0, floor_gb=20.0, ram_gb=24.0, vram_gb=6.0,
 )
 MODES = ("adaptive", "random", "frozen", "wait")
+SUPPLIES = ("legacy", "staggered", "starting")
 LIMITS = ("budget_gb", "floor_gb", "ram_gb", "vram_gb", "rate")
 
 
@@ -34,6 +35,8 @@ def configuration(path=None, **overrides):
                 raise ValueError(f"Invalid {key}={value}")
     if values["mode"] not in MODES or values["device"] not in ("cpu", "cuda"):
         raise ValueError("Unknown policy mode or device")
+    if values["supply"] not in SUPPLIES:
+        raise ValueError("Unknown inventory supply mode")
     if values["duration_min"] > values["duration_max"] or values["duration_max"] > 20:
         raise ValueError("Inclusive auction durations must fit 500 attempts in 10,000 ticks")
     if values["gap_min"] > values["gap_max"] or values["ask_cap"] >= 2**31:

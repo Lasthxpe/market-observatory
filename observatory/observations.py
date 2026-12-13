@@ -20,6 +20,7 @@ def policy_account(account):
                      notices=tuple(map(MappingProxyType, account["notices"])))
     if "secondary" in account:
         protected["secondary"] = policy_view(account["secondary"])
+    if "auction" in account:
         protected["auction"] = policy_view(account["auction"])
     return MappingProxyType(protected)
 
@@ -46,6 +47,8 @@ def deliver(market, store, private, choices):
     views = {}
     for slot, choice in choices.items():
         focus = choice["focus"]
+        if focus in ("auction", "auction_history") and not market.auction_enabled:
+            raise ValueError("Auction observations are disabled")
         if focus in ("secondary", "auction"):
             views[slot] = market.view(slot, focus)
         elif focus in ("secondary_history", "auction_history"):

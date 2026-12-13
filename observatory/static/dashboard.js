@@ -51,6 +51,8 @@ function chooseSlot(index) {
 
 function overview(bids, asks) {
     const {balances, auction} = record;
+    const starting = run.config.supply === "starting";
+    const freeOnly = starting || run.config.supply === "staggered";
     const cash = balances.reduce((total, b) => total + b.cash, 0);
     const units = balances.reduce((total, b) => total + b.units, 0);
     const active = balances.filter(b => b.active);
@@ -60,13 +62,25 @@ function overview(bids, asks) {
     byId("cashCheck").textContent = cash === 1000000 ? "Ledger balanced" : "Cash mismatch";
     byId("cashCheck").className = cash === 1000000 ? "bid" : "ask";
     byId("supply").textContent = `${units} / 1,000`;
-    byId("stockCheck").textContent = conserved ? `${record.drops} drops · ${record.sold} sold` : "Stock mismatch";
+    const supplyDetail = freeOnly
+        ? `${number.format(record.issued - record.drops)} initial · ${number.format(record.drops)} drops`
+        : `${record.drops} drops · ${record.sold} sold`;
+    byId("stockCheck").textContent = conserved ? supplyDetail : "Stock mismatch";
     byId("stockCheck").className = conserved ? "" : "ask";
     byId("active").textContent = `${active.length} / ${balances.length}`;
     byId("statuses").textContent = `${cashless} cashless · ${balances.length - active.length} out`;
     byId("last").textContent = money(record.last);
     byId("spread").textContent = bids.length && asks.length
         ? `Spread ${money(asks[0].price - bids[0].price)}` : "No two-sided quote";
+    byId("venue").lastElementChild.hidden = freeOnly;
+    byId("auction").previousElementSibling.textContent = freeOnly ? "Free allocation" : "Primary auction";
+    if (freeOnly) {
+        byId("auction").textContent = starting ? "At tick 0" : "Staggered";
+        byId("closes").textContent = starting
+            ? `${record.issued / balances.length} units per agent`
+            : `${number.format(record.unissued)} drops remaining`;
+        return;
+    }
     byId("auction").textContent = auction ? (auction.high ? money(auction.high) : "No bids") : "Closed";
     byId("closes").textContent = auction
         ? `${auction.lot} · closes at ${number.format(auction.close)}`

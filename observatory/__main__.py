@@ -7,7 +7,7 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from .config import DEFAULTS, LIMITS, MODES, configuration
+from .config import DEFAULTS, LIMITS, MODES, SUPPLIES, configuration
 from .storage import Budget, Store, data_root, export_run, writer
 
 CONDITIONS = {
@@ -46,6 +46,7 @@ def parser():
             p.add_argument("--threads", type=positive)
         if cmd == "run":
             p.add_argument("--seed", type=int)
+            p.add_argument("--supply", choices=SUPPLIES)
             p.add_argument("--mode", choices=MODES)
             p.add_argument("--half-life", type=positive)
             p.add_argument("--free-visibility", action=argparse.BooleanOptionalAction, default=None)

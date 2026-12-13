@@ -84,12 +84,15 @@ def experienced_opening(source, tick, population):
     return market
 
 
-def initialize(root, name, config, source=None, tick=None, intervention=None, *, reset=False):
+def initialize(root, name, config, source=None, tick=None, intervention=None, *, reset=False,
+               fresh_state=None):
     from .learner import Population
     if run_path(root, name).exists():
         raise FileExistsError(f"Run {name} exists. Use resume or a new name.")
     if reset and (source is None or intervention or config != source.config):
         raise ValueError("Round 2 requires an unmodified parent configuration")
+    if fresh_state is not None and source is not None:
+        raise ValueError("A fresh pair cannot inherit a parent")
     budget = Budget(root, config)
     budget.require(5 * MB)
     resources = Resources(config)
@@ -97,6 +100,13 @@ def initialize(root, name, config, source=None, tick=None, intervention=None, *,
     origin = None
     if source is None:
         market, population = Market(config), Population(config)
+        if fresh_state is not None:
+            # Copy the twin's state only if it is exactly the fresh seeded
+            # population. No optimizer history or experience can enter here.
+            expected = population.digest()
+            population.load(copy.deepcopy(fresh_state))
+            if population.digest() != expected:
+                raise ValueError("Twin must be an identical fresh learner population")
     else:
         tick = source.latest() if tick is None else tick
         if tick not in source.snapshots():
@@ -121,6 +131,8 @@ def initialize(root, name, config, source=None, tick=None, intervention=None, *,
                                    parent_code_sha256=source.meta["environment"]["code_sha256"])
     metadata = dict(schema=SCHEMA, created=now(), config=config, origin=origin,
                     environment=environment(root), parameters_per_agent=population.parameter_count)
+    if not market.auction_enabled:
+        metadata["allocation"] = market.allocation_plan()
     resources.check()
     # A power loss while creating a run must not publish a half-created run.
     blob = Simulation(None, market, population).checkpoint()
@@ -140,6 +152,10 @@ def decode(store, tick):
     market = pickle.loads(blob[8:offset])
     if market.tick != tick:
         raise ValueError("Wrong tick in checkpoint")
+    if market.supply != store.config.get("supply", "legacy"):
+        raise ValueError("Checkpoint supply mode mismatch")
+    if not market.auction_enabled and market.allocation_plan() != store.meta.get("allocation"):
+        raise ValueError("Checkpoint allocation plan mismatch")
     checksum = market.check()
     reset = (store.meta["origin"] or {}).get("reset")
     if reset and tick == store.start:

@@ -193,6 +193,8 @@ class Store:
         return unpack(row[0])
 
     def page(self, venue, start, length, as_of):
+        if venue == "auction" and self.config.get("supply", "legacy") != "legacy":
+            raise ValueError("Auction history is disabled")
         if (type(start) is not int or type(length) is not int or start < 1 or
                 not 0 <= length <= 20 or start + length - 1 > as_of):
             raise ValueError("Archive range outside the observation boundary")

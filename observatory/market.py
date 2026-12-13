@@ -6,11 +6,15 @@ from collections import deque
 from dataclasses import dataclass, field
 from random import Random
 
+from .config import SUPPLIES
+
 SLOTS = 10
 MONEY = 1_000_000
 WINDOW = 10_000
 LOTS = 500
 DROP_COUNT = 500
+SUPPLY = LOTS + DROP_COUNT
+PER_SLOT = SUPPLY // SLOTS
 FOCI = ("secondary", "auction", "secondary_history", "auction_history", "wait")
 
 
@@ -89,6 +93,26 @@ class Market:
     # Existing V1.1 pickles have no offset. Public timestamps, holdings,
     # order IDs and deadlines all use the continuous experience clock.
     clock_offset = 0
+    # Class defaults also apply to archived markets predating inventory treatments.
+    supply = "legacy"
+    initial_units = 0
+
+    @property
+    def auction_enabled(self):
+        return self.supply == "legacy"
+
+    @property
+    def issued(self):
+        return SLOTS * self.initial_units + self.drops + len(self.sold_lots)
+
+    def allocation_plan(self):
+        """Research record only. Each pair is [acquisition tick, slot] for one free unit."""
+        if self.auction_enabled:
+            raise ValueError("The legacy economy allocates drops at runtime")
+        schedule = ([[0, i] for i in range(SLOTS) for _ in range(self.initial_units)]
+                    if self.initial_units else [[t, i] for t, i in sorted(self.drop_schedule.items())])
+        digest = hashlib.sha256(json.dumps(schedule, separators=(",", ":")).encode("ascii"))
+        return {"schedule": schedule, "sha256": digest.hexdigest()}
 
     @property
     def local_tick(self):
@@ -116,8 +140,28 @@ class Market:
         def stream(name):
             return Random(f"market/1/{config['seed']}/{name}")
 
-        self.drop_ticks = set(stream("drops").sample(range(1, WINDOW + 1), DROP_COUNT))
-        self.openings = first_offerings(stream("openings"), *self.duration)
+        self.supply = config.get("supply", "legacy")
+        if self.supply not in SUPPLIES:
+            raise ValueError("Invalid supply")
+        self.drop_schedule = {}
+        if self.auction_enabled:
+            self.drop_ticks = set(stream("drops").sample(range(1, WINDOW + 1), DROP_COUNT))
+            self.openings = first_offerings(stream("openings"), *self.duration)
+        else:
+            self.openings = {}
+            if self.supply == "staggered":
+                # Draw all exogenous allocations before play. This stream is
+                # independent of both order IDs and execution permutations.
+                supply_rng = stream("inventory")
+                ticks = sorted(supply_rng.sample(range(1, WINDOW + 1), SUPPLY))
+                recipients = list(range(SLOTS)) * PER_SLOT
+                supply_rng.shuffle(recipients)
+                self.drop_schedule = dict(zip(ticks, recipients, strict=True))
+            else:
+                self.initial_units = PER_SLOT
+                for account in self.accounts:
+                    account.held.extend([0] * self.initial_units)
+            self.drop_ticks = set(self.drop_schedule)
         self.recipient_rng = stream("recipient")
         self.retry_rng = stream("retry")
         self.rebate_rng = stream("remainder")
@@ -158,13 +202,15 @@ class Market:
         self._public = {"secondary": [], "auction": []}
         self._before = [account.balance() for account in self.accounts]
         self._ids = []
-        if self.local_tick in self.openings:
-            self._open(*self.openings[self.local_tick])
-        elif self.tick == self.retry_at:
-            self._open(self.retry_queue.popleft(), self.retry_rng.randint(*self.duration))
-            self.retry_at = None
+        if self.auction_enabled:
+            if self.local_tick in self.openings:
+                self._open(*self.openings[self.local_tick])
+            elif self.tick == self.retry_at:
+                self._open(self.retry_queue.popleft(), self.retry_rng.randint(*self.duration))
+                self.retry_at = None
         if self.local_tick in self.drop_ticks:
-            slot = self.recipient_rng.choice(self.active)
+            slot = (self.recipient_rng.choice(self.active) if self.auction_enabled
+                    else self.drop_schedule[self.local_tick])
             self.accounts[slot].held.append(self.tick)
             self.accounts[slot].notify("drop")
             self.drops += 1
@@ -180,7 +226,8 @@ class Market:
         if self.free_visibility:
             for slot, snapshot in private.items():
                 snapshot["secondary"] = self.view(slot, "secondary")
-                snapshot["auction"] = self.view(slot, "auction")
+                if self.auction_enabled:
+                    snapshot["auction"] = self.view(slot, "auction")
         return private
 
     def _book(self):
@@ -192,6 +239,8 @@ class Market:
             raise ValueError("No observation available")
         if focus not in ("secondary", "auction"):
             raise ValueError("This attention choice has no current venue view")
+        if focus == "auction" and not self.auction_enabled:
+            raise ValueError("Auctions are disabled")
         if not self.free_visibility and self._views.setdefault(slot, focus) != focus:
             raise ValueError("Already committed to another venue")
         if focus == "secondary":
@@ -316,6 +365,8 @@ class Market:
 
     def _execute(self, slot, decision):
         focus, action = decision.get("focus"), decision.get("action")
+        if not self.auction_enabled and focus in ("auction", "auction_history"):
+            return self._reject(slot, "focus")
         if focus not in FOCI or self._views.get(slot, focus) != focus:
             return self._reject(slot, "focus")
         if action == "wait":
@@ -340,10 +391,11 @@ class Market:
         for slot in shuffle:
             if slot in actors and slot in decisions:
                 self._execute(slot, decisions[slot])
-        if self.auction and self.auction["close"] == self.tick:
-            self._close()
-        if self.local_tick >= WINDOW and self.retry_queue and not self.auction and self.retry_at is None:
-            self.retry_at = self.tick + 1 + self.retry_rng.randint(*self.gap)
+        if self.auction_enabled:
+            if self.auction and self.auction["close"] == self.tick:
+                self._close()
+            if self.local_tick >= WINDOW and self.retry_queue and not self.auction and self.retry_at is None:
+                self.retry_at = self.tick + 1 + self.retry_rng.randint(*self.gap)
 
         dominant = None
         for slot in actors:
@@ -367,13 +419,13 @@ class Market:
         deltas = [{k: after[k] - before[k] for k in delta_fields}
                   for before, after in zip(self._before, balances)]
         sold = len(self.sold_lots)
-        issued = sold + self.drops
+        issued = self.issued
         record = dict(tick=self.tick, shuffle=shuffle, events=self._events, public=self._public,
                     balances=balances, deltas=deltas, checksum=checksum,
                     rewards={slot: self.accounts[slot].cash / MONEY for slot in actors},
                     book=[dict(**o.public(), owner=o.owner) for o in self._book()], last=self.last,
                     auction=self.auction.copy() if self.auction else None, drops=self.drops,
-                    sold=sold, issued=issued, unissued=LOTS + DROP_COUNT - issued,
+                    sold=sold, issued=issued, unissued=SUPPLY - issued,
                     attempts=self.attempts, completed=self.completed,
                     pending=len(self.retry_queue) + int(self.local_tick > WINDOW and self.auction is not None))
         if self.clock_offset:
@@ -408,9 +460,13 @@ class Market:
             ledger.append((account.cash, account.reserved_cash, account.units,
                            account.reserved_units, account.active))
         sold = len(self.sold_lots)
+        if not self.auction_enabled and (self.auction or self.openings or self.retry_queue
+                or self.retry_at is not None or self.attempts or self.completed or sold):
+            raise RuntimeError("Auction state present in a secondary-only market")
+        max_drops = DROP_COUNT if self.auction_enabled else len(self.drop_schedule)
         if (sum(a.cash for a in self.accounts) != MONEY or sold > LOTS
-                or not 0 <= self.drops <= DROP_COUNT
-                or sum(a.units for a in self.accounts) != self.drops + sold):
+                or not 0 <= self.drops <= max_drops or self.issued > SUPPLY
+                or sum(a.units for a in self.accounts) != self.issued):
             raise RuntimeError("Cash or stock conservation failed")
         payload = json.dumps([self.tick, ledger, self.drops, sold], separators=(",", ":"))
         return hashlib.sha256(payload.encode("ascii")).hexdigest()

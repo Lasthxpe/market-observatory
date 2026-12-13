@@ -103,7 +103,7 @@ def _view_input(focus, view):
 def legal_prices(account, view, focus, config):
     """Closed integer intervals from the selected snapshot, before shuffled execution."""
     cash = account["free_cash"]
-    if focus == "auction":
+    if focus == "auction" and config.get("supply", "legacy") == "legacy":
         high = view["high"] or 0
         limit = cash + (high if view["leading"] else 0)
         return {"raise": (high + 1, limit)} if view["active"] and high < limit else {}
@@ -170,8 +170,11 @@ class Sampler:
             self.picks.append((offset, mask, selected))
         return mask[selected]
 
-    def attention(self, tick, wait_only):
-        valid = [0, 1, 4] if tick == 1 else range(len(FOCI))
+    def attention(self, tick, wait_only, auction_enabled=True):
+        if auction_enabled:
+            valid = [0, 1, 4] if tick == 1 else range(len(FOCI))
+        else:
+            valid = [0, 4] if tick == 1 else [0, 2, 4]
         focus = FOCI[self.draw("focus", self.heads.focus, [4] if wait_only else valid)]
         decision = {"focus": focus, "action": "wait"}
         if focus.endswith("_history"):
@@ -313,6 +316,8 @@ class Population:
         self.config = {key: config[key] for key in (
             "temperature", "debug_start", "debug_end", "rollout", "order_cap", "ask_cap"
         )}
+        self.config["supply"] = config.get("supply", "legacy")
+        self.auction_enabled = self.config["supply"] == "legacy"
         self.mode = config["mode"]
         self.device = config["device"]
         self.gamma = discount(config["half_life"])
@@ -370,7 +375,8 @@ class Population:
             value = rows[slot][-1] if learned else None
             sampler = Sampler(self.heads, self.random[slot], logits, value)
             self.samplers[slot] = sampler
-            self.decisions[slot] = sampler.attention(account["tick"], self.mode == "wait")
+            self.decisions[slot] = sampler.attention(account["tick"], self.mode == "wait",
+                                                     self.auction_enabled)
         return {i: d.copy() for i, d in self.decisions.items()}
 
     @torch.no_grad()

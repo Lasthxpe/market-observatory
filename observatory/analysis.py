@@ -191,6 +191,19 @@ def _book_stats(book, totals):
     return bool(bids), bool(asks)
 
 
+def _opening_ledger(store, start, origin):
+    if start and not origin.get("reset"):
+        return store.read(start)
+    # A new or reset economy has no tick-zero record. Deltas are relative
+    # to the ledger before the first drop, decisions and executions.
+    first = store.read(start + 1)
+    balances = [
+        {key: balance[key] - delta[key] for key in ("cash", "units")}
+        for balance, delta in zip(first["balances"], first["deltas"], strict=True)
+    ]
+    return {"balances": balances, "book": [], "auction": None, "attempts": 0, "completed": 0}
+
+
 def summarize(store, window=1000, labels=None):
     """Analyze only ticks after the immediate fork, or the whole original run."""
     origin = store.meta.get("origin")
@@ -198,11 +211,7 @@ def summarize(store, window=1000, labels=None):
     stop = store.latest()
     if stop <= start:
         raise ValueError("No completed ticks in this evaluation period")
-    # A reset inherits a history prefix but starts with the tick-zero ledger.
-    opening = store.read(start) if start and not origin.get("reset") else {
-        "balances": [{"cash": 100_000, "units": 0}] * 10,
-        "book": [], "auction": None, "attempts": 0, "completed": 0,
-    }
+    opening = _opening_ledger(store, start, origin)
     inherited = Counter(order["owner"] for order in opening["book"])
     agents = {
         slot: Agent(account["cash"], account["units"], inherited[slot])
@@ -254,6 +263,7 @@ def summarize(store, window=1000, labels=None):
             "eliminations": flows["elimination"],
             "mean_active": market["active"] / elapsed,
             "cash": sum(a["cash"] for a in reports.values()),
+            "opening_units": sum(a.opening_units for a in agents.values()),
             "issued": record["issued"], "unissued": record["unissued"],
             "drops": flows["drops"], "auction_sales": flows["auction_wins"],
             "attempts_opened": record["attempts"] - opening["attempts"],
@@ -271,7 +281,9 @@ def summarize(store, window=1000, labels=None):
         },
         "agents": reports, "persistence": profiles.result(), "analyst_labels": labels or {},
         "interpretation": [
-            "Private balance changes can reveal settlement timing and approximate rebate amounts.",
+            ("Private balance changes can reveal settlement timing and approximate rebate amounts."
+             if store.config.get("supply", "legacy") == "legacy"
+             else "Opening units precede this period. Drops count only free receipts during the period."),
             "Zero natural eliminations are expected under positive minimum prices and no fees.",
             "Null rates indicate insufficient observations. Fill frequency and persistence alone cannot establish skill.",
             "Use independent seeds as replicates. Short checks cannot establish role emergence or real-market predictions.",
